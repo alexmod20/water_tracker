@@ -1,22 +1,22 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'water_entry.dart';
+part of 'water_entry_model.dart';
 
 // **************************************************************************
 // TypeAdapterGenerator
 // **************************************************************************
 
-class WaterEntryAdapter extends TypeAdapter<WaterEntry> {
+class WaterEntryModelAdapter extends TypeAdapter<WaterEntryModel> {
   @override
   final int typeId = 0;
 
   @override
-  WaterEntry read(BinaryReader reader) {
+  WaterEntryModel read(BinaryReader reader) {
     final numOfFields = reader.readByte();
     final fields = <int, dynamic>{
       for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
     };
-    return WaterEntry(
+    return WaterEntryModel(
       amountMl: fields[0] as int,
       timestamp: fields[1] as DateTime,
       label: fields[2] as String,
@@ -25,7 +25,7 @@ class WaterEntryAdapter extends TypeAdapter<WaterEntry> {
   }
 
   @override
-  void write(BinaryWriter writer, WaterEntry obj) {
+  void write(BinaryWriter writer, WaterEntryModel obj) {
     writer
       ..writeByte(4)
       ..writeByte(0)
@@ -44,7 +44,7 @@ class WaterEntryAdapter extends TypeAdapter<WaterEntry> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is WaterEntryAdapter &&
+      other is WaterEntryModelAdapter &&
           runtimeType == other.runtimeType &&
           typeId == other.typeId;
 }

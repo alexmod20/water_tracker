@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_tracker/core/providers/repositories.dart';
 import 'package:water_tracker/core/theme/app_theme.dart';
 
-class QuickAddSection extends StatefulWidget {
+class QuickAddSection extends ConsumerStatefulWidget {
   final Function(int amount, String label, String icon) onAdd;
 
   const QuickAddSection({super.key, required this.onAdd});
 
   @override
-  State<QuickAddSection> createState() => _QuickAddSectionState();
+  ConsumerState<QuickAddSection> createState() => _QuickAddSectionState();
 }
 
-class _QuickAddSectionState extends State<QuickAddSection> {
+class _QuickAddSectionState extends ConsumerState<QuickAddSection> {
   late int _selectedAmount;
   late List<Map<String, dynamic>> _options;
 
@@ -29,7 +30,7 @@ class _QuickAddSectionState extends State<QuickAddSection> {
   }
 
   void _loadPresets() {
-    final presets = HiveService.getCustomPresets();
+    final presets = ref.read(presetsRepositoryProvider).getCustomPresets();
     _options = List.generate(
       3,
       (i) => {

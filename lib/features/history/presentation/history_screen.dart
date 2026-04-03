@@ -1,11 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
 import 'package:water_tracker/core/theme/app_theme.dart';
 import 'package:water_tracker/core/utils/date_utils.dart';
-import 'package:water_tracker/features/home/domain/water_entry.dart';
+import 'package:water_tracker/features/home/domain/entities/water_entry.dart';
 import 'package:water_tracker/features/home/presentation/home_controller.dart';
+import 'package:water_tracker/features/history/presentation/history_controller.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -115,7 +115,7 @@ class _DayView extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final entry = entries[index];
                 return Dismissible(
-                  key: Key(entry.key.toString()),
+                  key: Key(entry.timestamp.toIso8601String()),
                   direction: DismissDirection.endToStart,
                   background: Container(
                     alignment: Alignment.centerRight,
@@ -167,18 +167,19 @@ class _DayView extends ConsumerWidget {
 }
 
 // --- Week View ---
-class _WeekView extends StatelessWidget {
+class _WeekView extends ConsumerWidget {
   const _WeekView();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final goal = ref.watch(historyControllerProvider).goal;
+    final controller = ref.read(historyControllerProvider.notifier);
     final days = AppDateUtils.lastNDays(7);
-    final goal = HiveService.getGoal();
     final dailyTotals = <double>[];
     final labels = <String>[];
 
     for (final day in days) {
-      final entries = HiveService.getEntriesForDate(day);
+      final entries = controller.getEntriesForDate(day);
       final total = entries.fold<int>(0, (s, e) => s + e.amountMl);
       dailyTotals.add(total.toDouble());
       labels.add(AppDateUtils.formatDayShort(day));
@@ -335,24 +336,27 @@ class _WeekView extends StatelessWidget {
 }
 
 // --- Month View ---
-class _MonthView extends StatelessWidget {
+class _MonthView extends ConsumerWidget {
   const _MonthView();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final goal = ref.watch(historyControllerProvider).goal;
+    final controller = ref.read(historyControllerProvider.notifier);
     final days = AppDateUtils.lastNDays(30);
-    final goal = HiveService.getGoal();
 
     // Aggregate into weeks (4 groups of ~7 days)
     final weekLabels = ['Week 4', 'Week 3', 'Week 2', 'Week 1'];
     final weekTotals = <double>[0, 0, 0, 0];
     final weekDaysCounted = <int>[0, 0, 0, 0];
+    int goalDays = 0;
 
     for (int i = 0; i < days.length; i++) {
+      final entries = controller.getEntriesForDate(days[i]);
+      final total = entries.fold<int>(0, (s, e) => s + e.amountMl);
+      if (total >= goal) goalDays++;
       final weekIndex = i ~/ 7;
       if (weekIndex < 4) {
-        final entries = HiveService.getEntriesForDate(days[i]);
-        final total = entries.fold<int>(0, (s, e) => s + e.amountMl);
         weekTotals[weekIndex] += total;
         weekDaysCounted[weekIndex]++;
       }
@@ -365,14 +369,6 @@ class _MonthView extends StatelessWidget {
     final monthlyAvg = weekAverages.isEmpty
         ? 0
         : (weekAverages.reduce((a, b) => a + b) / weekAverages.length).round();
-
-    // Count goal-reached days
-    int goalDays = 0;
-    for (final day in days) {
-      final entries = HiveService.getEntriesForDate(day);
-      final total = entries.fold<int>(0, (s, e) => s + e.amountMl);
-      if (total >= goal) goalDays++;
-    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_tracker/core/constants/app_constants.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
-import 'package:water_tracker/core/notifications/notification_service.dart';
+import 'package:water_tracker/core/providers/repositories.dart';
 import 'package:water_tracker/core/theme/app_theme.dart';
-import 'package:water_tracker/features/reminders/domain/reminder_settings.dart';
+import 'package:water_tracker/features/reminders/domain/entities/reminder_settings.dart';
 
 class RemindersScreen extends ConsumerStatefulWidget {
   const RemindersScreen({super.key});
@@ -25,7 +24,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   @override
   void initState() {
     super.initState();
-    final settings = HiveService.getReminderSettings();
+    final settings = ref.read(reminderRepositoryProvider).getReminderSettings();
     _isEnabled = settings?.isEnabled ?? false;
     _selectedFrequencyMinutes = settings?.intervalMinutes ?? 60;
     _wakeUpTime = _parseTime(settings?.wakeUpTime ?? '07:00');
@@ -61,14 +60,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
       bedTime: _formatTimeOfDay(_bedTime),
       isEnabled: _isEnabled,
     );
-    await HiveService.saveReminderSettings(settings);
-
-    if (_isEnabled) {
-      await NotificationService.requestPermission();
-      await NotificationService.scheduleReminders(settings);
-    } else {
-      await NotificationService.cancelAll();
-    }
+    await ref.read(reminderRepositoryProvider).saveReminderSettings(settings);
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

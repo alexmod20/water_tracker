@@ -1,9 +1,9 @@
 import 'package:hive/hive.dart';
 
-part 'water_entry.g.dart';
+part 'water_entry_model.g.dart';
 
 @HiveType(typeId: 0)
-class WaterEntry extends HiveObject {
+class WaterEntryModel extends HiveObject {
   @HiveField(0)
   int amountMl;
 
@@ -16,7 +16,7 @@ class WaterEntry extends HiveObject {
   @HiveField(3)
   String icon;
 
-  WaterEntry({
+  WaterEntryModel({
     required this.amountMl,
     required this.timestamp,
     required this.label,

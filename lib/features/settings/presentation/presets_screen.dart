@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_tracker/core/providers/repositories.dart';
 import 'package:water_tracker/core/theme/app_theme.dart';
 
-class PresetsScreen extends StatefulWidget {
+class PresetsScreen extends ConsumerStatefulWidget {
   const PresetsScreen({super.key});
 
   @override
-  State<PresetsScreen> createState() => _PresetsScreenState();
+  ConsumerState<PresetsScreen> createState() => _PresetsScreenState();
 }
 
-class _PresetsScreenState extends State<PresetsScreen> {
+class _PresetsScreenState extends ConsumerState<PresetsScreen> {
   late List<TextEditingController> _controllers;
   late List<String?> _errors;
 
   @override
   void initState() {
     super.initState();
-    final presets = HiveService.getCustomPresets();
+    final presets = ref.read(presetsRepositoryProvider).getCustomPresets();
     _controllers = presets.map((p) => TextEditingController(text: '$p')).toList();
     _errors = List.filled(3, null);
   }
@@ -52,7 +53,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
   Future<void> _save() async {
     if (!_validate()) return;
     final presets = _controllers.map((c) => int.parse(c.text)).toList();
-    await HiveService.saveCustomPresets(presets);
+    await ref.read(presetsRepositoryProvider).saveCustomPresets(presets);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

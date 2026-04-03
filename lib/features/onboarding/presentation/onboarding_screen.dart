@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:water_tracker/core/constants/app_constants.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
-import 'package:water_tracker/core/notifications/notification_service.dart';
+import 'package:water_tracker/core/providers/repositories.dart';
 import 'package:water_tracker/core/theme/app_theme.dart';
-import 'package:water_tracker/features/reminders/domain/reminder_settings.dart';
+import 'package:water_tracker/features/reminders/domain/entities/reminder_settings.dart';
 
-class OnboardingScreen extends StatefulWidget {
+class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pageController = PageController();
   int _currentPage = 0;
 
@@ -57,11 +57,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         bedTime: '22:00',
         isEnabled: true,
       );
-      await HiveService.saveReminderSettings(settings);
-      await NotificationService.requestPermission();
-      await NotificationService.scheduleReminders(settings);
+      await ref.read(reminderRepositoryProvider).saveReminderSettings(settings);
     }
-    await HiveService.setOnboardingComplete();
+    await ref.read(userSettingsRepositoryProvider).setOnboardingComplete();
     if (mounted) context.go('/');
   }
 
@@ -105,9 +103,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     _NameStep(
                       controller: _nameController,
-                      onNameChanged: (name) => HiveService.setUserName(
-                        name.isEmpty ? 'You' : name,
-                      ),
+                      onNameChanged: (name) => ref
+                          .read(userSettingsRepositoryProvider)
+                          .setUserName(name.isEmpty ? 'You' : name),
                     ),
                     _GoalStep(
                       goalMl: _goalMl,
@@ -116,7 +114,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             (value / AppConstants.goalStepMl).round() *
                             AppConstants.goalStepMl;
                         setState(() => _goalMl = rounded.toDouble());
-                        HiveService.setGoal(rounded);
+                        ref.read(goalRepositoryProvider).setGoal(rounded);
                       },
                     ),
                     _RemindersStep(

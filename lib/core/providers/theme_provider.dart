@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
+import 'package:water_tracker/core/providers/repositories.dart';
+import 'package:water_tracker/features/settings/domain/repositories/theme_repository.dart';
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
+  late ThemeRepository _themeRepo;
+
   @override
   ThemeMode build() {
-    switch (HiveService.getThemeMode()) {
+    _themeRepo = ref.read(themeRepositoryProvider);
+    return _parseMode(_themeRepo.getThemeMode());
+  }
+
+  ThemeMode _parseMode(String key) {
+    switch (key) {
       case 'light':
         return ThemeMode.light;
       case 'dark':
@@ -22,7 +30,7 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
         : mode == ThemeMode.dark
             ? 'dark'
             : 'system';
-    await HiveService.setThemeMode(key);
+    await _themeRepo.setThemeMode(key);
   }
 }
 

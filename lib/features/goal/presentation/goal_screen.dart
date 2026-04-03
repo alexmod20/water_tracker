@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_tracker/core/constants/app_constants.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
+import 'package:water_tracker/core/providers/repositories.dart';
 import 'package:water_tracker/core/theme/app_theme.dart';
 import 'package:water_tracker/features/home/presentation/home_controller.dart';
 
@@ -20,7 +20,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
   @override
   void initState() {
     super.initState();
-    final currentGoal = HiveService.getGoal();
+    final currentGoal = ref.read(goalRepositoryProvider).getGoal();
     _sliderValue = currentGoal.toDouble();
     _textController = TextEditingController(text: currentGoal.toString());
   }
@@ -54,7 +54,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
   }
 
   void _saveGoal() async {
-    await HiveService.setGoal(_sliderValue.toInt());
+    await ref.read(goalRepositoryProvider).setGoal(_sliderValue.toInt());
     ref.read(homeControllerProvider.notifier).refresh();
 
     if (mounted) {

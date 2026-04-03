@@ -1,22 +1,10 @@
-import 'package:hive/hive.dart';
+class ReminderSettings {
+  final int intervalMinutes;
+  final String wakeUpTime;
+  final String bedTime;
+  final bool isEnabled;
 
-part 'reminder_settings.g.dart';
-
-@HiveType(typeId: 1)
-class ReminderSettings extends HiveObject {
-  @HiveField(0)
-  int intervalMinutes;
-
-  @HiveField(1)
-  String wakeUpTime;
-
-  @HiveField(2)
-  String bedTime;
-
-  @HiveField(3)
-  bool isEnabled;
-
-  ReminderSettings({
+  const ReminderSettings({
     required this.intervalMinutes,
     required this.wakeUpTime,
     required this.bedTime,

@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
+import 'package:water_tracker/core/providers/repositories.dart';
 import 'package:water_tracker/core/utils/date_utils.dart';
-import 'package:water_tracker/features/home/domain/water_entry.dart';
+import 'package:water_tracker/features/home/domain/entities/water_entry.dart';
+import 'package:water_tracker/features/home/domain/repositories/water_repository.dart';
+import 'package:water_tracker/features/goal/domain/repositories/goal_repository.dart';
+import 'package:water_tracker/features/settings/domain/repositories/user_settings_repository.dart';
 
 class HomeState {
   final List<WaterEntry> todayEntries;
@@ -9,6 +12,7 @@ class HomeState {
   final int goalMl;
   final int streak;
   final bool isGoalReached;
+  final String userName;
 
   HomeState({
     required this.todayEntries,
@@ -16,6 +20,7 @@ class HomeState {
     required this.goalMl,
     required this.streak,
     required this.isGoalReached,
+    required this.userName,
   });
 
   HomeState copyWith({
@@ -24,6 +29,7 @@ class HomeState {
     int? goalMl,
     int? streak,
     bool? isGoalReached,
+    String? userName,
   }) {
     return HomeState(
       todayEntries: todayEntries ?? this.todayEntries,
@@ -31,21 +37,31 @@ class HomeState {
       goalMl: goalMl ?? this.goalMl,
       streak: streak ?? this.streak,
       isGoalReached: isGoalReached ?? this.isGoalReached,
+      userName: userName ?? this.userName,
     );
   }
 }
 
 class HomeController extends Notifier<HomeState> {
+  late WaterRepository _waterRepo;
+  late GoalRepository _goalRepo;
+  late UserSettingsRepository _userRepo;
+
   @override
   HomeState build() {
+    _waterRepo = ref.read(waterRepositoryProvider);
+    _goalRepo = ref.read(goalRepositoryProvider);
+    _userRepo = ref.read(userSettingsRepositoryProvider);
+    _refreshStreakIfNewDay();
     return _loadState();
   }
 
   HomeState _loadState() {
-    final entries = HiveService.getTodayEntries();
+    final entries = _waterRepo.getTodayEntries();
     final total = entries.fold<int>(0, (sum, e) => sum + e.amountMl);
-    final goal = HiveService.getGoal();
-    final streak = _calculateStreak();
+    final goal = _goalRepo.getGoal();
+    final streak = _waterRepo.getStreak();
+    final userName = _userRepo.getUserName();
 
     return HomeState(
       todayEntries: entries,
@@ -53,6 +69,7 @@ class HomeController extends Notifier<HomeState> {
       goalMl: goal,
       streak: streak,
       isGoalReached: total >= goal,
+      userName: userName,
     );
   }
 
@@ -63,39 +80,59 @@ class HomeController extends Notifier<HomeState> {
       label: label,
       icon: icon,
     );
-    HiveService.addWaterEntry(entry);
+    _waterRepo.addWaterEntry(entry);
 
-    // Update daily totals cache for today
     final todayKey = AppDateUtils.todayKey();
-    final cache = HiveService.getDailyTotalsCache();
-    HiveService.updateDailyTotal(todayKey, (cache[todayKey] ?? 0) + amountMl);
+    final cache = _waterRepo.getDailyTotalsCache();
+    final previousTotal = cache[todayKey] ?? 0;
+    final newTotal = previousTotal + amountMl;
+    _waterRepo.updateDailyTotal(todayKey, newTotal);
 
-    // Update streak
-    _updateStreak();
+    // Recalculate streak only when crossing the goal threshold for the first time today.
+    final goal = _goalRepo.getGoal();
+    if (previousTotal < goal && newTotal >= goal) {
+      _waterRepo.updateStreak(_calculateStreak(), todayKey);
+    }
 
-    // Refresh state
     state = _loadState();
   }
 
   Future<void> deleteEntry(WaterEntry entry) async {
     final dateKey = AppDateUtils.dateKey(entry.timestamp);
-    await HiveService.deleteEntry(entry);
+    final todayKey = AppDateUtils.todayKey();
+    final goal = _goalRepo.getGoal();
+    final cache = _waterRepo.getDailyTotalsCache();
+    final previousTotal = cache[todayKey] ?? 0;
 
-    // Recalculate total for that date and update cache
-    final remaining = HiveService.getEntriesForDate(entry.timestamp);
+    await _waterRepo.deleteEntry(entry);
+
+    final remaining = _waterRepo.getEntriesForDate(entry.timestamp);
     final newTotal = remaining.fold<int>(0, (s, e) => s + e.amountMl);
-    await HiveService.updateDailyTotal(dateKey, newTotal);
+    await _waterRepo.updateDailyTotal(dateKey, newTotal);
+
+    // If today's total drops below goal, streak may have broken — recalculate.
+    if (dateKey == todayKey && previousTotal >= goal && newTotal < goal) {
+      await _waterRepo.updateStreak(_calculateStreak(), todayKey);
+    }
 
     state = _loadState();
   }
 
   void refresh() {
+    _refreshStreakIfNewDay();
     state = _loadState();
   }
 
+  void _refreshStreakIfNewDay() {
+    final today = AppDateUtils.todayKey();
+    if (_waterRepo.getLastActiveDate() != today) {
+      _waterRepo.updateStreak(_calculateStreak(), today);
+    }
+  }
+
   int _calculateStreak() {
-    final goal = HiveService.getGoal();
-    final cache = HiveService.getDailyTotalsCache();
+    final goal = _goalRepo.getGoal();
+    final cache = _waterRepo.getDailyTotalsCache();
     int streak = 0;
 
     for (int i = 0; i <= 365; i++) {
@@ -109,17 +146,7 @@ class HomeController extends Notifier<HomeState> {
       }
     }
 
-    HiveService.updateStreak(streak, AppDateUtils.todayKey());
     return streak;
-  }
-
-  void _updateStreak() {
-    final lastDate = HiveService.getLastActiveDate();
-    final today = AppDateUtils.todayKey();
-
-    if (lastDate != today) {
-      HiveService.updateStreak(_calculateStreak(), today);
-    }
   }
 }
 

@@ -3,12 +3,20 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:water_tracker/features/reminders/domain/reminder_settings.dart';
+import 'package:water_tracker/features/reminders/domain/entities/reminder_settings.dart';
+
+// Top-level function required by flutter_local_notifications for background isolate.
+// Navigation is handled by _handleLaunchDetails() on cold start instead.
+@pragma('vm:entry-point')
+void _notificationBackgroundHandler(NotificationResponse response) {}
 
 class NotificationService {
   static final _plugin = FlutterLocalNotificationsPlugin();
+  static VoidCallback? _onNotificationTap;
 
-  static Future<void> initialize() async {
+  static Future<void> initialize({VoidCallback? onNotificationTap}) async {
+    _onNotificationTap = onNotificationTap;
+
     tz.initializeTimeZones();
     final String timezoneName = await FlutterTimezone.getLocalTimezone();
     tz.setLocalLocation(tz.getLocation(timezoneName));
@@ -17,7 +25,25 @@ class NotificationService {
     const iOS = DarwinInitializationSettings();
     await _plugin.initialize(
       settings: const InitializationSettings(android: android, iOS: iOS),
+      onDidReceiveNotificationResponse: _handleResponse,
+      onDidReceiveBackgroundNotificationResponse: _notificationBackgroundHandler,
     );
+    await _handleLaunchDetails();
+  }
+
+  static void _handleResponse(NotificationResponse response) {
+    _onNotificationTap?.call();
+  }
+
+  static Future<void> _handleLaunchDetails() async {
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details != null &&
+        details.didNotificationLaunchApp &&
+        details.notificationResponse != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _onNotificationTap?.call();
+      });
+    }
   }
 
   static Future<void> requestPermission() async {

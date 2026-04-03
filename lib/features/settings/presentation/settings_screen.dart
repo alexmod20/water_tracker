@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
+import 'package:water_tracker/core/providers/repositories.dart';
 import 'package:water_tracker/core/providers/theme_provider.dart';
 import 'package:water_tracker/core/theme/app_theme.dart';
 
@@ -18,7 +18,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _userName = HiveService.getUserName();
+    _userName = ref.read(userSettingsRepositoryProvider).getUserName();
   }
 
   Future<void> _editName() async {
@@ -49,7 +49,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (result != null) {
       final name = result.isEmpty ? 'You' : result;
-      await HiveService.setUserName(name);
+      await ref.read(userSettingsRepositoryProvider).setUserName(name);
       setState(() => _userName = name);
     }
   }
@@ -112,8 +112,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final goalMl = HiveService.getGoal();
-    final reminders = HiveService.getReminderSettings();
+    final goalMl = ref.read(goalRepositoryProvider).getGoal();
+    final reminders = ref.read(reminderRepositoryProvider).getReminderSettings();
     final remindersLabel = (reminders?.isEnabled ?? false)
         ? 'Every ${reminders!.intervalMinutes} min'
         : 'Disabled';

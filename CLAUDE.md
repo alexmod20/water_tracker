@@ -38,14 +38,18 @@ lib/
 ├── core/
 │   ├── constants/     # App-wide defaults (goal: 2500ml, presets, Hive keys)
 │   ├── database/      # HiveService — static methods for all persistence
-│   ├── router/        # GoRouter with 4 routes: /, /goal, /reminders, /history
+│   ├── notifications/ # NotificationService — schedule/cancel local notifications
+│   ├── providers/     # Theme provider
+│   ├── router/        # GoRouter with routes: /, /settings, /goal, /reminders, /history, /onboarding
 │   ├── theme/         # AquaFlow design system (AppColors, Manrope font, M3 theme)
 │   └── utils/         # Date formatting utilities
 └── features/
     ├── home/          # Main dashboard — HomeController (Notifier), WaterEntry model
     ├── goal/          # Daily goal configuration screen
-    ├── reminders/     # Notification settings — ReminderSettings model
-    └── history/       # Historical data & fl_chart visualizations
+    ├── reminders/     # Notification settings — ReminderSettings model (wired to NotificationService)
+    ├── history/       # Historical data & fl_chart visualizations; swipe-to-delete entries
+    ├── settings/      # Settings screen (username, goal, reminders, presets); presets_screen
+    └── onboarding/    # First-launch onboarding screen
 ```
 
 **State management:** `HomeController extends Notifier<HomeState>` via `homeControllerProvider`. Each feature follows the domain/presentation split.
@@ -75,12 +79,10 @@ lib/
 
 These are intentional TODOs, not bugs to silently "fix":
 
-- **No navigation to `/goal` or `/reminders`** — routes and screens exist but there is no UI entry point from home. A settings icon needs to be added to `HomeScreen`.
-- **Notifications not implemented** — `flutter_local_notifications` is in `pubspec.yaml` but no `NotificationService` exists. `ReminderSettings` is saved to Hive but never read by a scheduler.
-- **Hardcoded username** — "Alex" is hardcoded in `HomeScreen`. A `user_name` key should be added to the Hive settings box.
-- **No entry deletion** — `WaterEntry` objects are never removed from Hive. Swipe-to-delete with undo is the planned UX.
-- **Custom amount dialog has no validation** — accepts 0 or negative values. Enforce min 50ml / max 2000ml.
-- **Quick-add presets differ from `AppConstants`** — `QuickAddSection` uses 250/500/750ml; `AppConstants.presetAmounts` defines 150/250/330/500ml. Reconcile before adding customization.
+- **No onboarding flow** — first-time experience is unclear. A 3-step wizard (set name → set goal → enable reminders) is planned.
+- **Streak optimization** — streak is recalculated on every water add; should cache daily totals and recalculate only on date boundary crossing.
+- **No notification deep-link** — tapping a notification should deep-link to the home screen via `context.go('/')`.
+- **No boot receiver (Android)** — notifications are not rescheduled after device restart.
 
 See `PRD.md` for full requirements, roadmap, and acceptance criteria.
 
@@ -91,7 +93,8 @@ When you need to work on a new feature, follow these steps:
  - Check if there are some file to commit, if yes commit them
  - Understand the requirements. Ask me if you need more information or there are some gaps in the requirements.
  - Plan the implementation. 
- - If the task requires you to modify the interface or create a new screen, the first step in the plan is to draw it using Stitch. After that, wait for my approval before proceeding with the implementation.
+ - When you plan, check in Stitch project if is necessary to modify the interface or create a new screen. If yes the first step in the plan is to draw it using Stitch. After that, wait for my approval before proceeding with the implementation.
  - Before writing code, create a new branch and switch to it.
- - When the task is complete and I approve it, create a pull request and switch back to the main branch.
+ - When the task is complete and I approve it, update the PRD.md file and CLAUDE.md file if is necessary.
+ - To finish, create a pull request and switch back to the main branch.
  

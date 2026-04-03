@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:water_tracker/core/theme/app_theme.dart';
 import 'package:water_tracker/core/utils/date_utils.dart';
-import 'package:water_tracker/features/home/domain/water_entry.dart';
+import 'package:water_tracker/features/home/domain/entities/water_entry.dart';
 
 class DailySummaryCard extends StatelessWidget {
   final List<WaterEntry> entries;

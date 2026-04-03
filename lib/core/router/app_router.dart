@@ -1,5 +1,5 @@
 import 'package:go_router/go_router.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
+import 'package:water_tracker/features/settings/data/repositories/hive_user_settings_repository.dart';
 import 'package:water_tracker/features/goal/presentation/goal_screen.dart';
 import 'package:water_tracker/features/history/presentation/history_screen.dart';
 import 'package:water_tracker/features/home/presentation/home_screen.dart';
@@ -8,11 +8,13 @@ import 'package:water_tracker/features/reminders/presentation/reminders_screen.d
 import 'package:water_tracker/features/settings/presentation/presets_screen.dart';
 import 'package:water_tracker/features/settings/presentation/settings_screen.dart';
 
+final _userSettingsRepo = HiveUserSettingsRepository();
+
 final appRouter = GoRouter(
   initialLocation: '/',
   redirect: (context, state) {
     final isOnboarding = state.matchedLocation == '/onboarding';
-    final hasCompleted = HiveService.hasCompletedOnboarding();
+    final hasCompleted = _userSettingsRepo.hasCompletedOnboarding();
     if (!hasCompleted && !isOnboarding) return '/onboarding';
     if (hasCompleted && isOnboarding) return '/';
     return null;

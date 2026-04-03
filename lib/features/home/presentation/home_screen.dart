@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:water_tracker/core/database/hive_service.dart';
 import 'package:water_tracker/core/theme/app_theme.dart';
 import 'package:water_tracker/core/utils/date_utils.dart';
 import 'package:water_tracker/features/home/presentation/home_controller.dart';
@@ -61,7 +60,7 @@ class HomeScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            HiveService.getUserName(),
+                            state.userName,
                             style: Theme.of(context).textTheme.headlineLarge
                                 ?.copyWith(
                                   fontSize: 24,

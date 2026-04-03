@@ -1,49 +1,22 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:water_tracker/core/constants/app_constants.dart';
-import 'package:water_tracker/core/utils/date_utils.dart';
-import 'package:water_tracker/features/home/domain/water_entry.dart';
-import 'package:water_tracker/features/reminders/domain/reminder_settings.dart';
+import 'package:water_tracker/features/home/data/models/water_entry_model.dart';
+import 'package:water_tracker/features/reminders/data/models/reminder_settings_model.dart';
 
 class HiveService {
-  static late Box<WaterEntry> waterEntriesBox;
+  static late Box<WaterEntryModel> waterEntriesBox;
   static late Box<dynamic> settingsBox;
 
   static Future<void> init() async {
     await Hive.initFlutter();
 
-    Hive.registerAdapter(WaterEntryAdapter());
-    Hive.registerAdapter(ReminderSettingsAdapter());
+    Hive.registerAdapter(WaterEntryModelAdapter());
+    Hive.registerAdapter(ReminderSettingsModelAdapter());
 
-    waterEntriesBox = await Hive.openBox<WaterEntry>(
+    waterEntriesBox = await Hive.openBox<WaterEntryModel>(
       AppConstants.waterEntriesBox,
     );
     settingsBox = await Hive.openBox<dynamic>(AppConstants.settingsBox);
-  }
-
-  // Water Entries
-  static Future<void> addWaterEntry(WaterEntry entry) async {
-    await waterEntriesBox.add(entry);
-  }
-
-  static List<WaterEntry> getTodayEntries() {
-    final now = DateTime.now();
-    return waterEntriesBox.values.where((entry) {
-      return entry.timestamp.year == now.year &&
-          entry.timestamp.month == now.month &&
-          entry.timestamp.day == now.day;
-    }).toList()..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-  }
-
-  static List<WaterEntry> getEntriesForDate(DateTime date) {
-    return waterEntriesBox.values.where((entry) {
-      return entry.timestamp.year == date.year &&
-          entry.timestamp.month == date.month &&
-          entry.timestamp.day == date.day;
-    }).toList();
-  }
-
-  static List<WaterEntry> getAllEntries() {
-    return waterEntriesBox.values.toList();
   }
 
   // Goal
@@ -74,17 +47,14 @@ class HiveService {
   }
 
   // Reminders
-  static ReminderSettings? getReminderSettings() {
-    return settingsBox.get(AppConstants.reminderKey) as ReminderSettings?;
+  static ReminderSettingsModel? getReminderSettingsModel() {
+    return settingsBox.get(AppConstants.reminderKey) as ReminderSettingsModel?;
   }
 
-  static Future<void> saveReminderSettings(ReminderSettings settings) async {
-    await settingsBox.put(AppConstants.reminderKey, settings);
-  }
-
-  // Water Entry Deletion
-  static Future<void> deleteEntry(WaterEntry entry) async {
-    await entry.delete();
+  static Future<void> saveReminderSettingsModel(
+    ReminderSettingsModel model,
+  ) async {
+    await settingsBox.put(AppConstants.reminderKey, model);
   }
 
   // Daily Totals Cache
@@ -106,17 +76,6 @@ class HiveService {
 
   static bool isCacheSeeded() =>
       settingsBox.get(AppConstants.cacheSeededKey, defaultValue: false) as bool;
-
-  static Future<void> seedDailyTotalsCache() async {
-    final all = getAllEntries();
-    final Map<String, int> cache = {};
-    for (final e in all) {
-      final key = AppDateUtils.dateKey(e.timestamp);
-      cache[key] = (cache[key] ?? 0) + e.amountMl;
-    }
-    await settingsBox.put(AppConstants.dailyTotalsCacheKey, cache);
-    await settingsBox.put(AppConstants.cacheSeededKey, true);
-  }
 
   // Custom Presets
   static List<int> getCustomPresets() {
@@ -155,7 +114,8 @@ class HiveService {
 
   // Theme Mode
   static String getThemeMode() =>
-      settingsBox.get(AppConstants.themeModeKey, defaultValue: 'system') as String;
+      settingsBox.get(AppConstants.themeModeKey, defaultValue: 'system')
+          as String;
 
   static Future<void> setThemeMode(String mode) =>
       settingsBox.put(AppConstants.themeModeKey, mode);
